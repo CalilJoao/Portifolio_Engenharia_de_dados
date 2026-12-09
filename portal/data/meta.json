@@ -1,7 +1,7 @@
 {
   "projetos": {
     "olist": {
-      "atualizado_em": "2026-12-09T14:45:51+00:00",
+      "atualizado_em": "2026-12-09T14:53:48+00:00",
       "camadas": {
         "raw": 551464,
         "fct_orders": 99441,
@@ -49,14 +49,14 @@
       ]
     },
     "streaming": {
-      "atualizado_em": "2026-12-09T14:45:48+00:00",
+      "atualizado_em": "2026-12-09T14:53:46+00:00",
       "tabelas": {
         "janelas": 62,
         "clientes_scd2": 92,
         "status_pedidos": 5
       },
       "metricas": {
-        "executado_em": "2026-12-09T14:45:48+00:00",
+        "executado_em": "2026-12-09T14:53:46+00:00",
         "eventos_recebidos": 1646,
         "eventos_silver": 1580,
         "duplicatas_removidas_ou_tardios": 66,
@@ -69,7 +69,7 @@
       }
     },
     "combustiveis": {
-      "atualizado_em": "2026-12-09T14:45:51+00:00",
+      "atualizado_em": "2026-12-09T14:53:47+00:00",
       "camadas": {
         "bronze": 2018190,
         "silver": 2018190,
@@ -96,5 +96,5 @@
       ]
     }
   },
-  "gerado_em": "2026-12-09T14:45:51+00:00"
+  "gerado_em": "2026-12-09T14:53:48+00:00"
 }
