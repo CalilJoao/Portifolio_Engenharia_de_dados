@@ -1,7 +1,7 @@
 {
   "projetos": {
     "olist": {
-      "atualizado_em": "2026-12-09T14:13:46+00:00",
+      "atualizado_em": "2026-12-09T14:45:51+00:00",
       "camadas": {
         "raw": 551464,
         "fct_orders": 99441,
@@ -49,14 +49,14 @@
       ]
     },
     "streaming": {
-      "atualizado_em": "2026-12-09T14:12:25+00:00",
+      "atualizado_em": "2026-12-09T14:45:48+00:00",
       "tabelas": {
         "janelas": 62,
         "clientes_scd2": 92,
         "status_pedidos": 5
       },
       "metricas": {
-        "executado_em": "2026-12-09T14:12:25+00:00",
+        "executado_em": "2026-12-09T14:45:48+00:00",
         "eventos_recebidos": 1646,
         "eventos_silver": 1580,
         "duplicatas_removidas_ou_tardios": 66,
@@ -67,7 +67,34 @@
         "clientes_ativos": 45,
         "pedidos": 480
       }
+    },
+    "combustiveis": {
+      "atualizado_em": "2026-12-09T14:45:51+00:00",
+      "camadas": {
+        "bronze": 2018190,
+        "silver": 2018190,
+        "quarentena": 0,
+        "gold": 31393,
+        "municipios_ibge": 5571
+      },
+      "tabelas": {
+        "precos_semanais": 19170,
+        "precos_mensais_real": 174,
+        "ranking_municipios": 2154,
+        "bandeiras": 6493,
+        "paridade_etanol": 3402,
+        "qualidade": 1
+      },
+      "periodo": [
+        "2024-07-01",
+        "2026-11-30"
+      ],
+      "fontes": [
+        "ANP - Levantamento de Preços de Combustíveis",
+        "IBGE - API de Localidades",
+        "BCB - SGS (IPCA 433, PTAX 1)"
+      ]
     }
   },
-  "gerado_em": "2026-12-09T14:13:46+00:00"
+  "gerado_em": "2026-12-09T14:45:51+00:00"
 }
