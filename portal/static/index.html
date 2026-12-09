@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>João Rossini · Engenharia de Dados</title>
+  <meta name="description" content="Portfólio de engenharia de dados: lakehouse no Databricks, dbt, Power BI, streaming com CDC e uma API de dados servida pelos próprios pipelines.">
+  <meta property="og:title" content="João Rossini · Engenharia de Dados">
+  <meta property="og:description" content="Pipelines que rodam de verdade: Databricks, dbt, Power BI, streaming e CDC.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script defer src="/assets/vendor/echarts.min.js"></script>
+  <script defer src="/assets/i18n.js"></script>
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo" data-i18n="skip">Pular para o conteúdo</a>
+
+  <header class="topbar">
+    <a class="brand" href="#topo" aria-label="Início">JR<span>dados</span></a>
+    <nav aria-label="Seções">
+      <a href="#combustiveis" data-i18n="nav.p1">Combustíveis</a>
+      <a href="#ecommerce" data-i18n="nav.p2">E-commerce</a>
+      <a href="#streaming" data-i18n="nav.p3">Streaming</a>
+      <a href="#api" data-i18n="nav.api">API</a>
+      <a href="#plataforma" data-i18n="nav.platform">Plataforma</a>
+    </nav>
+    <button class="lang" type="button" id="lang-toggle" aria-label="Mudar idioma / Switch language">EN</button>
+  </header>
+
+  <main id="conteudo">
+    <!-- ====================================================== HERO -->
+    <section class="hero" id="topo">
+      <div class="hero-text">
+        <h1>João Rossini</h1>
+        <p class="role" data-i18n="hero.role">Engenharia de dados</p>
+        <p class="lede" data-i18n="hero.lede">Este site é servido pelos próprios pipelines que ele apresenta. Cada número abaixo saiu de uma camada gold publicada automaticamente pelo CI, com testes de qualidade a cada execução.</p>
+        <div class="cta">
+          <a class="btn primary" href="#combustiveis" data-i18n="hero.cta1">Ver os projetos</a>
+          <a class="btn" href="https://github.com/CalilJoao/Portifolio_Engenharia_de_dados" target="_blank" rel="noopener" data-i18n="hero.cta2">Código no GitHub</a>
+          <a class="btn" href="/api/docs" data-i18n="hero.cta3">Documentação da API</a>
+        </div>
+        <p class="stamp" id="stamp" aria-live="polite"></p>
+      </div>
+
+      <figure class="lineage" aria-labelledby="lineage-cap">
+        <svg id="lineage-svg" viewBox="0 0 760 420" role="img" aria-describedby="lineage-cap"></svg>
+        <figcaption id="lineage-cap" data-i18n="hero.caption">Linhagem dos três projetos, com o número de linhas em cada camada na última publicação.</figcaption>
+      </figure>
+    </section>
+
+    <!-- ====================================================== PROJETO 1 -->
+    <section class="project" id="combustiveis" aria-labelledby="p1-title">
+      <header class="project-head">
+        <h2 id="p1-title" data-i18n="p1.title">Quanto custa abastecer no Brasil, semana a semana</h2>
+        <p class="summary" data-i18n="p1.summary">Coletas semanais da ANP em milhares de postos, cruzadas com municípios do IBGE e com IPCA e dólar do Banco Central. A ingestão roda no GitHub Actions (o Databricks Free Edition restringe a internet de saída), os arquivos vão para um Volume do Unity Catalog e um job serverless leva tudo de bronze a gold.</p>
+        <ul class="stack" aria-label="Stack">
+          <li>Databricks Free Edition</li><li>Auto Loader</li><li>Delta Lake</li><li>Unity Catalog</li><li>PySpark</li><li>Declarative Automation Bundles</li><li>GitHub Actions</li>
+        </ul>
+      </header>
+
+      <div class="controls">
+        <label><span data-i18n="ctl.product">Combustível</span>
+          <select id="p1-produto">
+            <option value="GASOLINA_C">Gasolina comum</option>
+            <option value="ETANOL">Etanol hidratado</option>
+            <option value="DIESEL_S10">Diesel S10</option>
+            <option value="DIESEL_S500">Diesel S500</option>
+            <option value="GNV">GNV</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid">
+        <article class="panel wide">
+          <h3 data-i18n="p1.c1">Preço médio nacional: nominal x corrigido pela inflação</h3>
+          <p class="note" data-i18n="p1.c1n">Preço real em reais do último IPCA publicado. Meses sem IPCA divulgado herdam o último índice.</p>
+          <div class="chart" id="p1-real" data-empty="p1"></div>
+        </article>
+        <article class="panel">
+          <h3 data-i18n="p1.c2">Preço por UF na semana mais recente</h3>
+          <div class="chart tall" id="p1-uf" data-empty="p1"></div>
+        </article>
+        <article class="panel">
+          <h3 data-i18n="p1.c3">Etanol ou gasolina? Razão de preço por UF</h3>
+          <p class="note" data-i18n="p1.c3n">Abaixo de 70% o etanol tende a compensar pelo rendimento.</p>
+          <div class="chart tall" id="p1-paridade" data-empty="p1"></div>
+        </article>
+        <article class="panel wide">
+          <div class="panel-head">
+            <h3 data-i18n="p1.c4">Municípios no último mês com dados</h3>
+            <div class="seg" role="group" aria-label="Ordem">
+              <button type="button" class="on" data-ordem="baratos" data-i18n="p1.cheap">Mais baratos</button>
+              <button type="button" data-ordem="caros" data-i18n="p1.exp">Mais caros</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="p1-ranking"></table></div>
+        </article>
+        <article class="panel wide quality">
+          <h3 data-i18n="p1.q">Qualidade de dados da última execução</h3>
+          <dl class="stats" id="p1-quality"></dl>
+          <p class="note" data-i18n="p1.qn">Regras críticas mandam o registro para a quarentena com o motivo; alertas (como município sem código IBGE) só geram métrica. Toda execução grava uma linha de observabilidade.</p>
+        </article>
+      </div>
+
+      <div class="shows">
+        <h3 data-i18n="shows">O que este projeto demonstra</h3>
+        <ul>
+          <li data-i18n="p1.s1">Ingestão resiliente de fontes governamentais instáveis: retry exponencial, detecção de encoding e delimitador, nomes de arquivo inconsistentes e manifesto com schema drift.</li>
+          <li data-i18n="p1.s2">Auto Loader com trigger availableNow: semântica de streaming exactly-once com custo de job batch.</li>
+          <li data-i18n="p1.s3">Silver incremental com marca d'água e MERGE em Delta, deduplicação entre arquivo mensal e semestral.</li>
+          <li data-i18n="p1.s4">Motor de qualidade declarativo com quarentena, e o mesmo pacote PySpark rodando no Databricks e no CI.</li>
+        </ul>
+        <p class="links">
+          <a href="https://github.com/CalilJoao/Portifolio_Engenharia_de_dados/tree/main/projects/01-lakehouse-combustiveis" target="_blank" rel="noopener" data-i18n="link.code">Código e README</a>
+          <a href="/api/docs#/combust%C3%ADveis" data-i18n="link.api">Endpoints na API</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ====================================================== PROJETO 2 -->
+    <section class="project alt" id="ecommerce" aria-labelledby="p2-title">
+      <header class="project-head">
+        <h2 id="p2-title" data-i18n="p2.title">100 mil pedidos de um marketplace, do CSV ao esquema estrela</h2>
+        <p class="summary" data-i18n="p2.summary">Dataset público da Olist modelado em dbt: staging, intermediate e marts, com dimensão de clientes SCD tipo 2 derivada do histórico de pedidos. O mesmo SQL compila para DuckDB no CI e para Databricks em produção, e o modelo semântico do Power BI é gerado como código (TMDL + PBIR).</p>
+        <ul class="stack" aria-label="Stack">
+          <li>dbt Core</li><li>Databricks SQL</li><li>DuckDB</li><li>Power BI (TMDL, PBIR)</li><li>DAX</li><li>Testes de dados e unit tests</li>
+        </ul>
+      </header>
+
+      <dl class="stats strip" id="p2-strip"></dl>
+
+      <div class="grid">
+        <article class="panel wide">
+          <h3 data-i18n="p2.c1">GMV mensal e percentual de entregas atrasadas</h3>
+          <div class="chart" id="p2-kpis" data-empty="p2"></div>
+        </article>
+        <article class="panel">
+          <h3 data-i18n="p2.c2">Atraso e prazo por UF do cliente</h3>
+          <div class="chart tall" id="p2-uf" data-empty="p2"></div>
+        </article>
+        <article class="panel">
+          <h3 data-i18n="p2.c3">Categorias que mais vendem</h3>
+          <div class="chart tall" id="p2-cat" data-empty="p2"></div>
+        </article>
+        <article class="panel wide">
+          <h3 data-i18n="p2.c4">Retenção por coorte de primeira compra</h3>
+          <p class="note" data-i18n="p2.c4n">Percentual de clientes de cada coorte que voltou a comprar N meses depois. A recompra baixa é uma característica conhecida deste marketplace.</p>
+          <div class="chart" id="p2-coortes" data-empty="p2"></div>
+        </article>
+      </div>
+
+      <div class="shows">
+        <h3 data-i18n="shows">O que este projeto demonstra</h3>
+        <ul>
+          <li data-i18n="p2.s1">SCD tipo 2 por "gaps and islands" e join point-in-time na fato: cada pedido aponta para o endereço vigente na data da compra.</li>
+          <li data-i18n="p2.s2">Macros com adapter.dispatch para um projeto, dois motores, e testes genéricos próprios sem dependências externas.</li>
+          <li data-i18n="p2.s3">Testes de reconciliação financeira, completude e não sobreposição de versões, além de unit test da regra de prazo.</li>
+          <li data-i18n="p2.s4">Power BI como código: medidas, relacionamentos e páginas versionados e validados contra os schemas oficiais.</li>
+        </ul>
+        <p class="links">
+          <a href="https://github.com/CalilJoao/Portifolio_Engenharia_de_dados/tree/main/projects/02-ecommerce-dbt" target="_blank" rel="noopener" data-i18n="link.code">Código e README</a>
+          <a href="/dbt-docs/" data-i18n="link.dbt">Documentação e linhagem do dbt</a>
+          <a href="https://github.com/CalilJoao/Portifolio_Engenharia_de_dados/tree/main/projects/02-ecommerce-dbt/powerbi" target="_blank" rel="noopener" data-i18n="link.pbi">Projeto Power BI</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ====================================================== PROJETO 3 -->
+    <section class="project" id="streaming" aria-labelledby="p3-title">
+      <header class="project-head">
+        <h2 id="p3-title" data-i18n="p3.title">Eventos chegando atrasados, duplicados e fora de ordem</h2>
+        <p class="summary" data-i18n="p3.summary">Um gerador determinístico simula o mundo real: reentregas, eventos que chegam no lote seguinte, eventos horas atrasados e um feed CDC de clientes com UPDATEs fora de ordem e DELETEs. O pipeline Lakeflow resolve com watermark, deduplicação e AUTO CDC; uma versão em Structured Streaming puro roda no CI.</p>
+        <ul class="stack" aria-label="Stack">
+          <li>Lakeflow Declarative Pipelines</li><li>Structured Streaming</li><li>AUTO CDC (SCD1 e SCD2)</li><li>Expectations</li><li>Watermarks</li>
+        </ul>
+      </header>
+
+      <dl class="stats strip" id="p3-strip"></dl>
+
+      <div class="grid">
+        <article class="panel wide">
+          <h3 data-i18n="p3.c1">Receita paga por janela de 15 minutos</h3>
+          <p class="note" data-i18n="p3.c1n">Só aparecem janelas fechadas pelo watermark de 30 minutos: o resultado não muda depois de publicado.</p>
+          <div class="chart" id="p3-janelas" data-empty="p3"></div>
+        </article>
+        <article class="panel">
+          <h3 data-i18n="p3.c2">Status atual dos pedidos (SCD1)</h3>
+          <div class="chart tall" id="p3-status" data-empty="p3"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <h3 data-i18n="p3.c3">Histórico de um cliente (SCD2)</h3>
+            <label class="inline"><span class="sr" data-i18n="p3.pick">Cliente</span><select id="p3-cliente"></select></label>
+          </div>
+          <ol class="timeline" id="p3-timeline"></ol>
+        </article>
+      </div>
+
+      <div class="shows">
+        <h3 data-i18n="shows">O que este projeto demonstra</h3>
+        <ul>
+          <li data-i18n="p3.s1">Watermark e dropDuplicatesWithinWatermark: estado limitado em memória e agregações que só emitem janelas fechadas.</li>
+          <li data-i18n="p3.s2">AUTO CDC com sequence_by: UPDATE atrasado não sobrescreve um mais novo, DELETE fecha a versão vigente.</li>
+          <li data-i18n="p3.s3">Expectations com descarte e métricas no próprio pipeline, em modo triggered (custo zero quando parado).</li>
+          <li data-i18n="p3.s4">A mesma semântica reimplementada em Spark puro e coberta por testes, para provar o entendimento além da ferramenta.</li>
+        </ul>
+        <p class="links">
+          <a href="https://github.com/CalilJoao/Portifolio_Engenharia_de_dados/tree/main/projects/03-streaming-cdc" target="_blank" rel="noopener" data-i18n="link.code">Código e README</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ====================================================== API -->
+    <section class="api" id="api" aria-labelledby="api-title">
+      <h2 id="api-title" data-i18n="api.title">Consulte os dados você mesmo</h2>
+      <p class="summary" data-i18n="api.summary">A API (FastAPI + DuckDB) lê os Parquet gold e responde em JSON. As consultas são parametrizadas, somente leitura e com cache HTTP. Os mesmos arquivos alimentam o Power BI sem precisar de credenciais.</p>
+      <div class="console">
+        <div class="console-bar">
+          <label class="sr" for="api-endpoint" data-i18n="api.pick">Endpoint</label>
+          <select id="api-endpoint">
+            <option value="/api/meta">/api/meta</option>
+            <option value="/api/combustiveis/precos-mensais?produto=GASOLINA_C">/api/combustiveis/precos-mensais?produto=GASOLINA_C</option>
+            <option value="/api/combustiveis/ranking?produto=ETANOL&amp;ordem=baratos&amp;limite=5">/api/combustiveis/ranking?produto=ETANOL&amp;ordem=baratos&amp;limite=5</option>
+            <option value="/api/combustiveis/paridade-etanol">/api/combustiveis/paridade-etanol</option>
+            <option value="/api/olist/kpis-mensais">/api/olist/kpis-mensais</option>
+            <option value="/api/olist/vendedores">/api/olist/vendedores</option>
+            <option value="/api/streaming/metricas">/api/streaming/metricas</option>
+            <option value="/api/streaming/clientes/exemplos">/api/streaming/clientes/exemplos</option>
+          </select>
+          <button type="button" class="btn primary" id="api-run" data-i18n="api.run">Executar</button>
+        </div>
+        <pre class="curl" id="api-curl"></pre>
+        <pre class="response" id="api-out" tabindex="0" aria-live="polite"></pre>
+      </div>
+      <p class="links"><a href="/api/docs" data-i18n="api.docs">Todos os endpoints no Swagger</a> <a href="/api/arquivos" data-i18n="api.files">Arquivos Parquet publicados (fonte do Power BI)</a></p>
+    </section>
+
+    <!-- ====================================================== PLATAFORMA -->
+    <section class="platform" id="plataforma" aria-labelledby="pl-title">
+      <h2 id="pl-title" data-i18n="pl.title">Como tudo isso se mantém atualizado</h2>
+      <ol class="flow">
+        <li><strong data-i18n="pl.1t">Pull request</strong><span data-i18n="pl.1d">Ruff, testes PySpark e da API, dbt build no DuckDB e validação do projeto Power BI contra os schemas oficiais.</span></li>
+        <li><strong data-i18n="pl.2t">Extração agendada</strong><span data-i18n="pl.2d">Toda segunda o GitHub Actions baixa ANP, IBGE e BCB e envia para o Volume do Unity Catalog.</span></li>
+        <li><strong data-i18n="pl.3t">Databricks</strong><span data-i18n="pl.3d">Bundles fazem o deploy dos jobs e do pipeline Lakeflow; o job de combustíveis roda bronze, silver e gold.</span></li>
+        <li><strong data-i18n="pl.4t">Publicação</strong><span data-i18n="pl.4d">As camadas gold viram Parquet versionado no repositório, e só mudanças reais geram commit.</span></li>
+        <li><strong data-i18n="pl.5t">Deploy na VPS</strong><span data-i18n="pl.5d">O Dokploy reconstrói o container (FastAPI + site) a cada push, com HTTPS automático.</span></li>
+      </ol>
+      <p class="note" data-i18n="pl.cost">Custo de infraestrutura além da VPS: zero. Databricks Free Edition, GitHub Actions em repositório público, dbt Core, DuckDB e Power BI Desktop são gratuitos.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p data-i18n="foot.sources">Fontes: ANP (Levantamento de Preços de Combustíveis), IBGE (API de Localidades), Banco Central (SGS), Olist (Brazilian E-Commerce Public Dataset, CC BY-NC-SA 4.0). Eventos de streaming são sintéticos.</p>
+    <p><a href="https://github.com/CalilJoao" target="_blank" rel="noopener">github.com/CalilJoao</a> <span id="profile-links"></span></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,117 @@
+/// Fato de pedidos (1 linha por pedido) - dbt: olist_core.fct_orders
+table fct_orders
+
+	column order_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column customer_unique_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column customer_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column order_date
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column order_status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column delivery_status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: delivery_status
+
+	column is_late
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_late
+
+	column is_delivered
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_delivered
+
+	column delivery_days
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: delivery_days
+
+	column estimated_days
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: estimated_days
+
+	column delay_days
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: delay_days
+
+	column items_count
+		dataType: int64
+		formatString: 0
+		summarizeBy: sum
+		sourceColumn: items_count
+
+	column items_value
+		dataType: double
+		formatString: #,##0.00
+		summarizeBy: sum
+		sourceColumn: items_value
+
+	column freight_value
+		dataType: double
+		formatString: #,##0.00
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+	column order_value
+		dataType: double
+		formatString: #,##0.00
+		summarizeBy: sum
+		sourceColumn: order_value
+
+	column payment_value
+		dataType: double
+		formatString: #,##0.00
+		summarizeBy: sum
+		sourceColumn: payment_value
+
+	column main_payment_type
+		dataType: string
+		summarizeBy: none
+		sourceColumn: main_payment_type
+
+	column installments_max
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: installments_max
+
+	column review_score
+		dataType: double
+		formatString: 0.0
+		summarizeBy: none
+		sourceColumn: review_score
+
+	partition fct_orders = m
+		mode: import
+		source =
+				let
+				    Fonte = CarregarTabela("olist_core", "fct_orders"),
+				    Colunas = Table.SelectColumns(Fonte, {"order_id", "customer_unique_id", "customer_key", "order_date", "order_status", "delivery_status", "is_late", "is_delivered", "delivery_days", "estimated_days", "delay_days", "items_count", "items_value", "freight_value", "order_value", "payment_value", "main_payment_type", "installments_max", "review_score"})
+				in
+				    Colunas

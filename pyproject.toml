@@ -1,0 +1,33 @@
+[project]
+name = "portfolio-engenharia-de-dados"
+version = "1.0.0"
+description = "Portfólio de Engenharia de Dados — Databricks, dbt, Power BI e uma API de dados servida em VPS"
+requires-python = ">=3.11"
+authors = [{ name = "João Rossini" }]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["projects/02-ecommerce-dbt/target", "projects/02-ecommerce-dbt/dbt_packages"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N"]
+ignore = ["E501", "N812"]
+
+[tool.ruff.lint.per-file-ignores]
+"projects/03-streaming-cdc/src/pipelines/*.py" = ["F821"]
+
+[tool.pytest.ini_options]
+testpaths = [
+  "projects/01-lakehouse-combustiveis/tests",
+  "projects/03-streaming-cdc/tests",
+  "portal/tests",
+]
+pythonpath = [
+  "projects/01-lakehouse-combustiveis/src",
+  "projects/01-lakehouse-combustiveis",
+  "projects/03-streaming-cdc/src",
+  "portal",
+]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]

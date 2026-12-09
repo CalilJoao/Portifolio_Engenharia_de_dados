@@ -1,0 +1,15 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: pt-BR
+
+ref table _Medidas
+ref table fct_orders
+ref table fct_order_items
+ref table dim_customers
+ref table dim_products
+ref table dim_sellers
+ref table dim_date
+
+ref cultureInfo pt-BR

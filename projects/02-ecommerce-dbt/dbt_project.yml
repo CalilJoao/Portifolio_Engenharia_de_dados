@@ -1,0 +1,51 @@
+name: olist_ecommerce
+version: "1.0.0"
+config-version: 2
+profile: olist_ecommerce
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Janela do calendário (o dataset cobre set/2016 a out/2018)
+  calendar_start: "2016-01-01"
+  calendar_end: "2018-12-31"
+  # Pedidos entregues até N dias após a estimativa ainda contam como "no prazo"
+  late_tolerance_days: 0
+
+models:
+  olist_ecommerce:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      core:
+        +schema: core
+      analytics:
+        +schema: analytics
+
+seeds:
+  olist_ecommerce:
+    +schema: seeds
+
+snapshots:
+  olist_ecommerce:
+    +schema: snapshots
+
+data_tests:
+  olist_ecommerce:
+    +severity: error
+    +store_failures: false

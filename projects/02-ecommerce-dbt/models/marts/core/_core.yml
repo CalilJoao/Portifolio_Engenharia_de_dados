@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendário diário com atributos em português.
+    columns:
+      - name: date_key
+        description: Chave inteira AAAAMMDD.
+        data_tests: [unique, not_null]
+
+  - name: dim_customers
+    description: >
+      Clientes como SCD tipo 2. Grão = versão de endereço de um customer_unique_id.
+      Use is_current para a foto atual ou a faixa [valid_from, valid_to) para análises históricas.
+    columns:
+      - name: customer_key
+        description: Chave substituta (hash de customer_unique_id + versão).
+        data_tests: [unique, not_null]
+      - name: customer_unique_id
+        description: Identificador real da pessoa (customer_id do Olist muda a cada pedido).
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: is_current
+        description: Verdadeiro na versão vigente.
+    data_tests:
+      - one_current_version_per_key:
+          arguments:
+            key_column: customer_unique_id
+
+  - name: dim_products
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: weight_band
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [leve, medio, pesado, desconhecido]
+
+  - name: dim_sellers
+    columns:
+      - name: seller_id
+        data_tests: [unique, not_null]
+
+  - name: fct_orders
+    description: Fato de pedidos. Grão = 1 pedido. Medidas de valor, prazo, pagamento e satisfação.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_key
+        description: Versão do cliente vigente no momento da compra (join point-in-time).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: order_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: order_value
+        description: Soma de itens + frete.
+        data_tests: [not_null]
+      - name: review_score
+        description: Média das avaliações do pedido (1 a 5).
+
+  - name: fct_order_items
+    description: Fato de itens. Grão = 1 item de pedido.
+    columns:
+      - name: order_item_key
+        data_tests: [unique, not_null]
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: seller_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_id

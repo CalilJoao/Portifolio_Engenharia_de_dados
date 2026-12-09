@@ -1,0 +1,55 @@
+resources:
+  schemas:
+    olist_raw:
+      catalog_name: ${var.catalog}
+      name: olist_raw
+      comment: "Camada raw do e-commerce Olist (CSV como veio + _loaded_at)"
+
+  volumes:
+    olist_landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.olist_raw.name}
+      name: landing
+      volume_type: MANAGED
+      comment: "CSVs da Olist enviados pelo GitHub Actions"
+
+  jobs:
+    olist_dbt:
+      name: "[olist] raw + dbt build"
+      description: "Carrega os CSVs do Volume em olist_raw e roda dbt build (staging -> intermediate -> marts, testes e snapshot)"
+      max_concurrent_runs: 1
+      tags:
+        projeto: portfolio
+        dominio: ecommerce
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+        - environment_key: dbt
+          spec:
+            environment_version: "3"
+            dependencies:
+              - dbt-databricks>=1.10,<2.0
+      tasks:
+        - task_key: load_raw
+          environment_key: default
+          spark_python_task:
+            python_file: ../scripts/databricks_load_raw.py
+            parameters:
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.olist_raw.name}
+              - --volume=/Volumes/${var.catalog}/${resources.schemas.olist_raw.name}/landing
+
+        - task_key: dbt_build
+          depends_on:
+            - task_key: load_raw
+          environment_key: dbt
+          dbt_task:
+            project_directory: ../
+            warehouse_id: ${var.warehouse_id}
+            catalog: ${var.catalog}
+            schema: olist
+            commands:
+              - "dbt seed"
+              - "dbt build --exclude resource_type:seed"
+              - "dbt docs generate"

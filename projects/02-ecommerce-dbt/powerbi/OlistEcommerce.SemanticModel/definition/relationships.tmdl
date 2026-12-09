@@ -1,0 +1,19 @@
+relationship aa31f4b6-ecbf-05d1-5c1a-d2726078f696
+	fromColumn: fct_orders.customer_key
+	toColumn: dim_customers.customer_key
+
+relationship dd8eb58a-5717-5e1f-9f71-e2fa75416284
+	fromColumn: fct_orders.order_date
+	toColumn: dim_date.date_day
+
+relationship 64d725a9-2158-e0ce-1dbd-6ad910b99dbc
+	fromColumn: fct_order_items.order_id
+	toColumn: fct_orders.order_id
+
+relationship 2b7e248e-81c7-da99-2e78-008a94bd805c
+	fromColumn: fct_order_items.product_id
+	toColumn: dim_products.product_id
+
+relationship 76076e39-433c-11f9-59c6-bf415e56cfd5
+	fromColumn: fct_order_items.seller_id
+	toColumn: dim_sellers.seller_id

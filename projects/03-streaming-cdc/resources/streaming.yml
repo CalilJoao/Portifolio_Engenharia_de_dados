@@ -1,0 +1,53 @@
+resources:
+  schemas:
+    streaming:
+      catalog_name: ${var.catalog}
+      name: streaming
+      comment: "Eventos de pedidos em streaming e CDC de clientes (SCD2)"
+
+  volumes:
+    streaming_landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.streaming.name}
+      name: landing
+      volume_type: MANAGED
+
+  pipelines:
+    streaming_cdc:
+      name: "[streaming] pedidos e clientes CDC"
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.streaming.name}
+      serverless: true
+      continuous: false  # modo triggered: processa o que chegou e desliga (custo zero parado)
+      channel: CURRENT
+      libraries:
+        - file:
+            path: ../src/pipelines/streaming_pipeline.py
+      configuration:
+        landing_path: /Volumes/${var.catalog}/${resources.schemas.streaming.name}/landing
+
+  jobs:
+    streaming_cdc_job:
+      name: "[streaming] gerar eventos + atualizar pipeline"
+      max_concurrent_runs: 1
+      tags:
+        projeto: portfolio
+        dominio: streaming
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+      tasks:
+        - task_key: gerar_eventos
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/streaming/generator.py
+            parameters:
+              - --out=/Volumes/${var.catalog}/${resources.schemas.streaming.name}/landing
+              - --batches=2
+        - task_key: atualizar_pipeline
+          depends_on:
+            - task_key: gerar_eventos
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.streaming_cdc.id}
+            full_refresh: false

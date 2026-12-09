@@ -1,0 +1,179 @@
+name: data-refresh
+
+# Extrai as fontes públicas, roda os três pipelines e publica as camadas gold no portal.
+# Se os secrets do Databricks existirem, também faz o deploy dos bundles e roda os jobs lá.
+on:
+  schedule:
+    - cron: "17 11 * * 1"  # segundas, 08:17 em Brasília (a ANP publica a semana na sexta)
+  workflow_dispatch:
+    inputs:
+      semesters:
+        description: "Semestres da ANP a carregar"
+        default: "4"
+  push:
+    branches: [main]
+    paths:
+      - "projects/**"
+      - "portal/scripts/**"
+      - ".github/workflows/data-refresh.yml"
+
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  SEMESTERS: ${{ github.event.inputs.semesters || '4' }}
+
+jobs:
+  pipelines:
+    name: Extrair, processar e publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DOKPLOY_DEPLOY_WEBHOOK: ${{ secrets.DOKPLOY_DEPLOY_WEBHOOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+
+      # ---------------------------------------------------------- Projeto 1
+      - name: "P1 · extrair ANP, IBGE e BCB"
+        id: extract
+        continue-on-error: true  # gov.br oscila; os outros projetos seguem e o portal mantém a última carga
+        run: python projects/01-lakehouse-combustiveis/ingestion/extract.py --dest .data/landing --semesters "$SEMESTERS"
+      - name: "P1 · resumo do landing"
+        if: steps.extract.outcome == 'success'
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          m = json.load(open(".data/landing/_manifest.json"))
+          print("### Landing (Projeto 1)\n\n| fonte | destino | linhas | encoding | colunas descartadas |\n|---|---|---|---|---|")
+          for f in m["arquivos"]:
+              print(f"| {f['fonte']} | {f['destino']} | {f.get('linhas', '')} | {f.get('encoding_original', '')} | {', '.join(f.get('colunas_descartadas', []))} |")
+          EOF
+      - name: "P1 · medalhão em Spark local (mesmo código do job Databricks)"
+        if: steps.extract.outcome == 'success'
+        run: python projects/01-lakehouse-combustiveis/src/jobs/run_local.py --landing .data/landing --out .data/lakehouse
+
+      # ---------------------------------------------------------- Projeto 2
+      - name: "P2 · Olist + dbt build + docs"
+        working-directory: projects/02-ecommerce-dbt
+        run: |
+          python scripts/download_olist.py --dest ../../.data/olist
+          python scripts/load_raw.py --csv-dir ../../.data/olist --db olist.duckdb
+          dbt build --profiles-dir profiles --target dev
+          cp target/run_results.json target/run_results_build.json
+          dbt docs generate --profiles-dir profiles --target dev
+
+      # ---------------------------------------------------------- Projeto 3
+      - name: "P3 · gerar eventos e processar em Structured Streaming"
+        run: |
+          python projects/03-streaming-cdc/src/streaming/generator.py --out .data/stream --batches 8
+          python projects/03-streaming-cdc/src/streaming/local_stream.py --input .data/stream --out .data/stream_out
+
+      # ---------------------------------------------------------- publicação
+      - name: Exportar camadas gold para o portal
+        run: |
+          ARGS="--dbt projects/02-ecommerce-dbt/olist.duckdb --dbt-target projects/02-ecommerce-dbt/target --stream .data/stream_out --out portal/data"
+          if [ -d .data/lakehouse/gold_precos_semanais ]; then ARGS="$ARGS --lakehouse .data/lakehouse"; fi
+          python portal/scripts/export_gold.py $ARGS
+          cat portal/data/meta.json | head -c 3000 >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit dos dados (só se algo mudou de verdade)
+        id: commit
+        run: |
+          git config user.name "data-refresh[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portal/data portal/static/dbt-docs
+          # meta.json sempre muda (timestamps); só commita se algum parquet/doc mudou
+          if git diff --cached --name-only | grep -qv 'portal/data/meta.json'; then
+            git commit -m "data: atualização das camadas gold ($(date -u +%Y-%m-%d))"
+            git pull --rebase --autostash origin main
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            git reset -q
+            echo "Nenhuma mudança real nos dados."
+          fi
+      - name: Redeploy do portal na VPS (Dokploy)
+        if: steps.commit.outputs.changed == 'true' && env.DOKPLOY_DEPLOY_WEBHOOK != ''
+        run: curl -fsS -X POST "$DOKPLOY_DEPLOY_WEBHOOK" > /dev/null && echo "deploy disparado"
+
+      - name: Guardar landing para o job Databricks
+        if: steps.extract.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: landing
+          path: .data/landing
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olist
+          path: .data/olist
+          retention-days: 3
+
+  databricks:
+    name: Deploy e execução no Databricks
+    needs: pipelines
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - name: Secrets presentes?
+        id: check
+        run: |
+          if [ -z "$DATABRICKS_HOST" ]; then
+            echo "::notice::Sem DATABRICKS_HOST/DATABRICKS_TOKEN: etapa Databricks pulada (veja docs/SETUP.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ok == 'true'
+      - uses: databricks/setup-cli@main
+        if: steps.check.outputs.ok == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+      - name: Deploy dos três bundles (prod)
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          for p in projects/01-lakehouse-combustiveis projects/02-ecommerce-dbt projects/03-streaming-cdc; do
+            (cd "$p" && databricks bundle deploy -t prod)
+          done
+      - uses: actions/download-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        continue-on-error: true
+        with:
+          name: landing
+          path: .data/landing
+      - uses: actions/download-artifact@v4
+        if: steps.check.outputs.ok == 'true'
+        with:
+          name: olist
+          path: .data/olist
+      - name: Enviar arquivos para os Volumes do Unity Catalog
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          pip install -q databricks-sdk
+          if [ -d .data/landing/anp ]; then
+            python -c "import sys; sys.path.insert(0, 'projects/01-lakehouse-combustiveis/ingestion'); from upload import upload_tree; from pathlib import Path; upload_tree(Path('.data/landing'), '/Volumes/workspace/combustiveis/landing')"
+          fi
+          databricks fs cp -r --overwrite .data/olist dbfs:/Volumes/workspace/olist_raw/landing
+      - name: Rodar os jobs
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          (cd projects/01-lakehouse-combustiveis && databricks bundle run -t prod combustiveis_medalhao)
+          (cd projects/02-ecommerce-dbt && databricks bundle run -t prod olist_dbt)
+          (cd projects/03-streaming-cdc && databricks bundle run -t prod streaming_cdc_job)

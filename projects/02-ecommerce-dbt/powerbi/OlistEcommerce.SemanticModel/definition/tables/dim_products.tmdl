@@ -1,0 +1,37 @@
+/// Produtos com categoria traduzida
+table dim_products
+
+	column product_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column category_name_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category_name_pt
+
+	column category_name_en
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category_name_en
+
+	column weight_band
+		dataType: string
+		summarizeBy: none
+		sourceColumn: weight_band
+
+	column weight_g
+		dataType: double
+		formatString: #,##0
+		summarizeBy: none
+		sourceColumn: weight_g
+
+	partition dim_products = m
+		mode: import
+		source =
+				let
+				    Fonte = CarregarTabela("olist_core", "dim_products"),
+				    Colunas = Table.SelectColumns(Fonte, {"product_id", "category_name_pt", "category_name_en", "weight_band", "weight_g"})
+				in
+				    Colunas

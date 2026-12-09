@@ -1,0 +1,114 @@
+/// Medidas explícitas do modelo (implícitas desabilitadas)
+table _Medidas
+
+	/// Quantidade de pedidos
+	measure Pedidos = COUNTROWS ( fct_orders )
+		formatString: #,##0
+		displayFolder: Volume
+
+	/// Pessoas distintas (customer_unique_id)
+	measure 'Clientes Ativos' = DISTINCTCOUNT ( fct_orders[customer_unique_id] )
+		formatString: #,##0
+		displayFolder: Volume
+
+	/// Valor bruto dos itens vendidos
+	measure GMV = SUM ( fct_orders[items_value] )
+		formatString: R$ #,##0
+		displayFolder: Receita
+
+	/// Valor de frete cobrado
+	measure Frete = SUM ( fct_orders[freight_value] )
+		formatString: R$ #,##0
+		displayFolder: Receita
+
+	/// GMV por pedido
+	measure 'Ticket Médio' = DIVIDE ( [GMV], [Pedidos] )
+		formatString: R$ #,##0.00
+		displayFolder: Receita
+
+	/// GMV do mês anterior (inteligência de tempo)
+	measure 'GMV Mês Anterior' = CALCULATE ( [GMV], DATEADD ( dim_date[date_day], -1, MONTH ) )
+		formatString: R$ #,##0
+		displayFolder: Receita\Tempo
+
+	/// Variação mês contra mês
+	measure 'GMV MoM %' = DIVIDE ( [GMV] - [GMV Mês Anterior], [GMV Mês Anterior] )
+		formatString: 0.0%
+		displayFolder: Receita\Tempo
+
+	/// Variação contra o mesmo período do ano anterior
+	measure 'GMV YoY %' =
+			VAR _anoAnterior = CALCULATE ( [GMV], SAMEPERIODLASTYEAR ( dim_date[date_day] ) )
+			RETURN
+			    DIVIDE ( [GMV] - _anoAnterior, _anoAnterior )
+		formatString: 0.0%
+		displayFolder: Receita\Tempo
+
+	/// GMV acumulado no ano
+	measure 'GMV Acumulado Ano' = TOTALYTD ( [GMV], dim_date[date_day] )
+		formatString: R$ #,##0
+		displayFolder: Receita\Tempo
+
+	/// GMV pela fato de itens (para cortes por produto e vendedor)
+	measure 'GMV Itens' = SUM ( fct_order_items[item_price] )
+		formatString: R$ #,##0
+		displayFolder: Produtos
+
+	/// Participação da categoria/produto no GMV total
+	measure '% do GMV' = DIVIDE ( [GMV Itens], CALCULATE ( [GMV Itens], REMOVEFILTERS ( dim_products ) ) )
+		formatString: 0.00%
+		displayFolder: Produtos
+
+	/// Pedidos com data de entrega
+	measure 'Pedidos Entregues' = CALCULATE ( [Pedidos], fct_orders[is_delivered] = TRUE () )
+		formatString: #,##0
+		displayFolder: Logística
+
+	/// Entregues após a data estimada
+	measure 'Pedidos Atrasados' = CALCULATE ( [Pedidos], fct_orders[is_late] = TRUE () )
+		formatString: #,##0
+		displayFolder: Logística
+
+	/// Atrasados sobre entregues
+	measure '% Atraso' = DIVIDE ( [Pedidos Atrasados], [Pedidos Entregues] )
+		formatString: 0.0%
+		displayFolder: Logística
+
+	/// Dias entre compra e entrega
+	measure 'Prazo Médio (dias)' = CALCULATE ( AVERAGE ( fct_orders[delivery_days] ), fct_orders[is_delivered] = TRUE () )
+		formatString: 0.0
+		displayFolder: Logística
+
+	/// Peso do frete no valor total
+	measure 'Frete % do Pedido' = DIVIDE ( [Frete], [GMV] + [Frete] )
+		formatString: 0.0%
+		displayFolder: Logística
+
+	/// Média das avaliações (1 a 5)
+	measure 'Nota Média' = AVERAGE ( fct_orders[review_score] )
+		formatString: 0.00
+		displayFolder: Satisfação
+
+	/// Pedidos com nota 1 ou 2
+	measure '% Detratores' =
+			VAR _avaliados = CALCULATE ( [Pedidos], NOT ISBLANK ( fct_orders[review_score] ) )
+			VAR _ruins = CALCULATE ( [Pedidos], fct_orders[review_score] <= 2 )
+			RETURN
+			    DIVIDE ( _ruins, _avaliados )
+		formatString: 0.0%
+		displayFolder: Satisfação
+
+	/// Texto para títulos dinâmicos
+	measure 'Título Dinâmico' = "Olist | " & FORMAT ( [Pedidos], "#,##0" ) & " pedidos, nota média " & FORMAT ( [Nota Média], "0.00" )
+		displayFolder: Apoio
+
+	column Coluna
+		dataType: string
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Coluna]
+
+	partition _Medidas = calculated
+		mode: import
+		source = DATATABLE ( "Coluna", STRING, { { "" } } )

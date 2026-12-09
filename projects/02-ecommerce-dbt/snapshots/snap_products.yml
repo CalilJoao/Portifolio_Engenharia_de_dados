@@ -1,0 +1,11 @@
+snapshots:
+  - name: snap_products
+    description: >
+      Snapshot SCD2 do catálogo (estratégia check). A cada execução, mudanças de categoria,
+      peso ou dimensões geram uma nova versão com dbt_valid_from/dbt_valid_to.
+    relation: ref('stg_olist__products')
+    config:
+      unique_key: product_id
+      strategy: check
+      check_cols: [category_name_pt, weight_g, length_cm, height_cm, width_cm, photos_qty]
+      hard_deletes: invalidate

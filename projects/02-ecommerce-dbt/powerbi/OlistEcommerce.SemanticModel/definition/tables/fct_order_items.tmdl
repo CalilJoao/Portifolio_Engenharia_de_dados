@@ -1,0 +1,43 @@
+/// Fato de itens (1 linha por item) - dbt: olist_core.fct_order_items
+table fct_order_items
+
+	column order_item_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_item_key
+
+	column order_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column product_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column seller_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column item_price
+		dataType: double
+		formatString: #,##0.00
+		summarizeBy: sum
+		sourceColumn: item_price
+
+	column freight_value
+		dataType: double
+		formatString: #,##0.00
+		summarizeBy: sum
+		sourceColumn: freight_value
+
+	partition fct_order_items = m
+		mode: import
+		source =
+				let
+				    Fonte = CarregarTabela("olist_core", "fct_order_items"),
+				    Colunas = Table.SelectColumns(Fonte, {"order_item_key", "order_id", "product_id", "seller_id", "item_price", "freight_value"})
+				in
+				    Colunas

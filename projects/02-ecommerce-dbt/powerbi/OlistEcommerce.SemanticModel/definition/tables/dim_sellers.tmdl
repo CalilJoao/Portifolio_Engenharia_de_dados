@@ -1,0 +1,31 @@
+/// Vendedores
+table dim_sellers
+
+	column seller_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column city
+		dataType: string
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		summarizeBy: none
+		sourceColumn: state
+
+	column region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region
+
+	partition dim_sellers = m
+		mode: import
+		source =
+				let
+				    Fonte = CarregarTabela("olist_core", "dim_sellers"),
+				    Colunas = Table.SelectColumns(Fonte, {"seller_id", "city", "state", "region"})
+				in
+				    Colunas

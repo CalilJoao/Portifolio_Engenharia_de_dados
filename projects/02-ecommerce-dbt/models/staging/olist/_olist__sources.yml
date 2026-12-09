@@ -1,0 +1,31 @@
+version: 2
+
+sources:
+  - name: olist
+    description: >
+      Brazilian E-Commerce Public Dataset by Olist (~100 mil pedidos, 2016-2018, licença CC BY-NC-SA 4.0).
+      Carregado "como veio" no schema olist_raw por scripts/load_raw.py (DuckDB) ou pela task
+      load_raw do job Databricks (read_files sobre o Volume).
+    schema: olist_raw
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: { count: 3650, period: day }  # dataset histórico: freshness documentada, não cobrada
+    tables:
+      - name: orders
+        description: Um registro por pedido, com o ciclo de vida (compra, aprovação, envio, entrega).
+        columns:
+          - name: order_id
+            data_tests: [unique, not_null]
+      - name: order_items
+        description: Itens de cada pedido (um pedido pode ter vários itens de vários vendedores).
+      - name: order_payments
+        description: Pagamentos; um pedido pode ser pago com mais de um meio (voucher + cartão).
+      - name: order_reviews
+        description: Avaliações de 1 a 5. Atenção - há review_id repetido entre pedidos.
+      - name: customers
+        description: >
+          customer_id é gerado POR PEDIDO; a pessoa é customer_unique_id. Essa armadilha clássica
+          do dataset é tratada em dim_customers.
+      - name: products
+      - name: sellers
+      - name: category_translation

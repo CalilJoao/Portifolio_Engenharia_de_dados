@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "portal/data/**"
+      - "portal/static/dbt-docs/**"
+      - "**.md"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: check .
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: format --check .
+
+  python-tests:
+    name: Testes PySpark + API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -p no:warnings
+
+  dbt:
+    name: dbt build (DuckDB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/02-ecommerce-dbt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install dbt-duckdb==1.11.1 duckdb requests
+      - name: Baixar e carregar a Olist
+        run: |
+          python scripts/download_olist.py --dest ../../.data/olist
+          python scripts/load_raw.py --csv-dir ../../.data/olist --db olist.duckdb
+      - run: dbt parse --profiles-dir profiles
+      - run: dbt build --profiles-dir profiles --target dev
+
+  powerbi:
+    name: Power BI as code (schemas oficiais)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema referencing
+      - name: Schemas oficiais do Fabric/Power BI
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/microsoft/json-schemas /tmp/json-schemas
+          git -C /tmp/json-schemas sparse-checkout set fabric/item/report fabric/item/semanticModel fabric/pbip
+      - name: Gerar e validar o PBIP
+        run: python projects/02-ecommerce-dbt/powerbi/build_pbip.py --check --schemas /tmp/json-schemas
+      - name: Arquivos gerados precisam estar commitados
+        run: git diff --exit-code -- projects/02-ecommerce-dbt/powerbi
+
+  bundles:
+    name: Validar bundles Databricks
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema pyyaml
+      - name: Validação offline contra o JSON Schema do CLI
+        run: |
+          databricks bundle schema > /tmp/bundle_schema.json
+          python tools/validate_bundles.py --schema /tmp/bundle_schema.json
+      - name: bundle validate no workspace (quando há secrets)
+        if: github.event_name == 'push' && env.DATABRICKS_HOST != ''
+        run: |
+          for p in projects/01-lakehouse-combustiveis projects/02-ecommerce-dbt projects/03-streaming-cdc; do
+            echo "::group::$p"; (cd "$p" && databricks bundle validate -t prod); echo "::endgroup::"
+          done

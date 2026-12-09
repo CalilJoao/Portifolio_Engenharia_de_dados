@@ -1,0 +1,72 @@
+resources:
+  schemas:
+    combustiveis:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: "Lakehouse de preços de combustíveis (ANP, IBGE, BCB) - medalhão bronze/silver/gold"
+
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.combustiveis.name}
+      name: landing
+      volume_type: MANAGED
+      comment: "Arquivos brutos enviados pelo GitHub Actions (ANP CSV, BCB/IBGE JSONL)"
+    checkpoints:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.combustiveis.name}
+      name: checkpoints
+      volume_type: MANAGED
+      comment: "Schemas e checkpoints do Auto Loader"
+
+  jobs:
+    combustiveis_medalhao:
+      name: "[combustiveis] medalhao ANP-IBGE-BCB"
+      description: "Bronze (Auto Loader) -> Silver (DQ + MERGE incremental) -> Gold (agregados para BI/API)"
+      max_concurrent_runs: 1
+      tags:
+        projeto: portfolio
+        dominio: combustiveis
+      parameters:
+        - name: full_refresh
+          default: "false"
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+      tasks:
+        - task_key: bronze
+          environment_key: default
+          max_retries: 1  # Auto Loader reinicia uma vez quando detecta coluna nova (addNewColumns)
+          spark_python_task:
+            python_file: ../src/jobs/databricks_entry.py
+            parameters:
+              - --layer=bronze
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.combustiveis.name}
+              - --src=${workspace.file_path}/src
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/databricks_entry.py
+            parameters:
+              - --layer=silver
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.combustiveis.name}
+              - --src=${workspace.file_path}/src
+              - --full-refresh={{job.parameters.full_refresh}}
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/databricks_entry.py
+            parameters:
+              - --layer=gold
+              - --catalog=${var.catalog}
+              - --schema=${resources.schemas.combustiveis.name}
+              - --src=${workspace.file_path}/src

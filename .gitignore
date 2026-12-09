@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Dados locais (nunca versionar dados brutos)
+data/
+.data/
+*.duckdb
+*.duckdb.wal
+spark-warehouse/
+metastore_db/
+derby.log
+_checkpoints/
+
+# dbt
+projects/02-ecommerce-dbt/target/
+projects/02-ecommerce-dbt/dbt_packages/
+projects/02-ecommerce-dbt/logs/
+logs/
+
+# Databricks bundles
+.databricks/
+
+# Power BI (arquivos locais do Desktop)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Segredos
+.env
+*.pem
+
+# Os dados servidos pelo portal SÃO versionados (agregados gold pequenos)
+!portal/data/
+!portal/data/**
+
+# SO / IDE
+.DS_Store
+.idea/
+.vscode/

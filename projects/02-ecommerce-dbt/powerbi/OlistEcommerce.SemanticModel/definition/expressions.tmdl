@@ -1,0 +1,47 @@
+/// Origem dos dados: "Portal" (Parquet público, funciona sem credenciais) ou "Databricks" (SQL Warehouse)
+expression FonteDados = "Portal" meta [IsParameterQuery=true, List={"Portal", "Databricks"}, DefaultValue="Portal", Type="Text", IsParameterQueryRequired=true]
+	queryGroup: Parametros
+
+	annotation PBI_ResultType = Text
+
+/// URL base dos Parquet publicados pelo portal (camada gold do dbt)
+expression PortalBaseUrl = "https://dados.joaorossini.com/data/powerbi/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	queryGroup: Parametros
+
+	annotation PBI_ResultType = Text
+
+/// Host do workspace Databricks, ex.: dbc-xxxx.cloud.databricks.com
+expression DatabricksHost = "dbc-xxxx.cloud.databricks.com" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	queryGroup: Parametros
+
+	annotation PBI_ResultType = Text
+
+/// HTTP Path do SQL Warehouse, ex.: /sql/1.0/warehouses/abc123
+expression DatabricksHttpPath = "/sql/1.0/warehouses/xxxx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	queryGroup: Parametros
+
+	annotation PBI_ResultType = Text
+
+expression DatabricksCatalog = "workspace" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	queryGroup: Parametros
+
+	annotation PBI_ResultType = Text
+
+/// Carrega uma tabela da camada gold a partir da fonte escolhida em FonteDados
+expression CarregarTabela =
+		(schema as text, tabela as text) as table =>
+		let
+		    Origem =
+		        if FonteDados = "Databricks" then
+		            Databricks.Catalogs(DatabricksHost, DatabricksHttpPath, [Catalog = null, Database = null, EnableAutomaticProxyDiscovery = null])
+		                {[Name = DatabricksCatalog, Kind = "Database"]}[Data]
+		                {[Name = schema, Kind = "Schema"]}[Data]
+		                {[Name = tabela, Kind = "Table"]}[Data]
+		        else
+		            Parquet.Document(Binary.Buffer(Web.Contents(PortalBaseUrl, [RelativePath = tabela & ".parquet"])))
+		in
+		    Origem
+	queryGroup: Funcoes
+
+	annotation PBI_ResultType = Function
+

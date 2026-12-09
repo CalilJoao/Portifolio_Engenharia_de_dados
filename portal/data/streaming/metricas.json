@@ -1,0 +1,12 @@
+{
+  "executado_em": "2026-12-09T14:12:25+00:00",
+  "eventos_recebidos": 1646,
+  "eventos_silver": 1580,
+  "duplicatas_removidas_ou_tardios": 66,
+  "linhas_descartadas_watermark_janelas": 6,
+  "micro_lotes": 9,
+  "janelas_fechadas": 62,
+  "clientes_versoes": 92,
+  "clientes_ativos": 45,
+  "pedidos": 480
+}

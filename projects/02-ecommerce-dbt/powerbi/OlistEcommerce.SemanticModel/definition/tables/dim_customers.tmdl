@@ -1,0 +1,64 @@
+/// Clientes SCD tipo 2 (uma linha por versão de endereço)
+table dim_customers
+
+	column customer_key
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_unique_id
+		dataType: string
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column version_number
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: version_number
+
+	column city
+		dataType: string
+		summarizeBy: none
+		sourceColumn: city
+
+	column state
+		dataType: string
+		summarizeBy: none
+		sourceColumn: state
+
+	column state_name
+		dataType: string
+		summarizeBy: none
+		sourceColumn: state_name
+
+	column region
+		dataType: string
+		summarizeBy: none
+		sourceColumn: region
+
+	column valid_from
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		summarizeBy: none
+		sourceColumn: valid_from
+
+	column valid_to
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:nn
+		summarizeBy: none
+		sourceColumn: valid_to
+
+	column is_current
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_current
+
+	partition dim_customers = m
+		mode: import
+		source =
+				let
+				    Fonte = CarregarTabela("olist_core", "dim_customers"),
+				    Colunas = Table.SelectColumns(Fonte, {"customer_key", "customer_unique_id", "version_number", "city", "state", "state_name", "region", "valid_from", "valid_to", "is_current"})
+				in
+				    Colunas

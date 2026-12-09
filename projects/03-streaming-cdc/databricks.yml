@@ -1,0 +1,22 @@
+# Bundle do Projeto 3: pipeline Lakeflow (serverless) + job que gera eventos e atualiza o pipeline.
+bundle:
+  name: streaming-cdc
+
+variables:
+  catalog:
+    default: workspace
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: int_orders__delivery
+    description: Métricas de prazo e status de entrega por pedido.
+    columns:
+      - name: delivery_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [no_prazo, atrasado, nao_entregue, cancelado]
+
+  - name: int_orders__items_payments_reviews
+    description: Itens, pagamentos e avaliações agregados no grão do pedido.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+
+  - name: int_customers__address_history
+    description: Versões de endereço por cliente (gaps and islands) para a SCD2.
+    columns:
+      - name: customer_key
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: classifica_status_de_entrega
+    description: >
+      Garante a regra de negócio: cancelado tem precedência, sem data de entrega é
+      "nao_entregue", entrega depois da estimativa é "atrasado" e no mesmo dia é "no_prazo".
+    model: int_orders__delivery
+    given:
+      - input: ref('stg_olist__orders')
+        rows:
+          - { order_id: a, order_status: delivered, purchased_at: "2018-01-01 10:00:00", delivered_to_customer_at: "2018-01-05 10:00:00", estimated_delivery_at: "2018-01-10 00:00:00" }
+          - { order_id: b, order_status: delivered, purchased_at: "2018-01-01 10:00:00", delivered_to_customer_at: "2018-01-12 09:00:00", estimated_delivery_at: "2018-01-10 00:00:00" }
+          - { order_id: c, order_status: shipped,   purchased_at: "2018-01-01 10:00:00", delivered_to_customer_at: null,                  estimated_delivery_at: "2018-01-10 00:00:00" }
+          - { order_id: d, order_status: canceled,  purchased_at: "2018-01-01 10:00:00", delivered_to_customer_at: "2018-01-20 10:00:00", estimated_delivery_at: "2018-01-10 00:00:00" }
+          - { order_id: e, order_status: delivered, purchased_at: "2018-01-01 10:00:00", delivered_to_customer_at: "2018-01-10 23:00:00", estimated_delivery_at: "2018-01-10 00:00:00" }
+    expect:
+      rows:
+        - { order_id: a, delivery_status: no_prazo,     delivery_days: 4,    delay_days: -5 }
+        - { order_id: b, delivery_status: atrasado,     delivery_days: 11,   delay_days: 2 }
+        - { order_id: c, delivery_status: nao_entregue, delivery_days: null, delay_days: null }
+        - { order_id: d, delivery_status: cancelado,    delivery_days: 19,   delay_days: 10 }
+        - { order_id: e, delivery_status: no_prazo,     delivery_days: 9,    delay_days: 0 }

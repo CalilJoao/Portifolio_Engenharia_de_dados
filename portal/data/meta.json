@@ -1,0 +1,73 @@
+{
+  "projetos": {
+    "olist": {
+      "atualizado_em": "2026-12-09T14:13:46+00:00",
+      "camadas": {
+        "raw": 551464,
+        "fct_orders": 99441,
+        "fct_order_items": 112650,
+        "dim_customers_versoes": 96355,
+        "clientes_com_mudanca_endereco": 252
+      },
+      "tabelas": {
+        "kpis_mensais": 25,
+        "categorias": 72,
+        "entregas_uf": 27,
+        "coortes": 220,
+        "vendedores": 3053,
+        "powerbi/fct_orders": 99441,
+        "powerbi/fct_order_items": 112650,
+        "powerbi/dim_customers": 96355,
+        "powerbi/dim_products": 32951,
+        "powerbi/dim_sellers": 3095,
+        "powerbi/dim_date": 1096
+      },
+      "testes_dbt": {
+        "model": {
+          "success": 21
+        },
+        "seed": {
+          "success": 1
+        },
+        "test": {
+          "pass": 66
+        },
+        "snapshot": {
+          "success": 1
+        },
+        "unit_test": {
+          "pass": 1
+        }
+      },
+      "destaques": {
+        "gmv": "13591643.70",
+        "pedidos": 99441,
+        "nota_media": 4.071
+      },
+      "fontes": [
+        "Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0)"
+      ]
+    },
+    "streaming": {
+      "atualizado_em": "2026-12-09T14:12:25+00:00",
+      "tabelas": {
+        "janelas": 62,
+        "clientes_scd2": 92,
+        "status_pedidos": 5
+      },
+      "metricas": {
+        "executado_em": "2026-12-09T14:12:25+00:00",
+        "eventos_recebidos": 1646,
+        "eventos_silver": 1580,
+        "duplicatas_removidas_ou_tardios": 66,
+        "linhas_descartadas_watermark_janelas": 6,
+        "micro_lotes": 9,
+        "janelas_fechadas": 62,
+        "clientes_versoes": 92,
+        "clientes_ativos": 45,
+        "pedidos": 480
+      }
+    }
+  },
+  "gerado_em": "2026-12-09T14:13:46+00:00"
+}

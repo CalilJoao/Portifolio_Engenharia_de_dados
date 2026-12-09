@@ -1,0 +1,66 @@
+/// Calendário (marcado como tabela de datas)
+table dim_date
+	dataCategory: Time
+
+	column date_day
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: date_day
+
+	column year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column month
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: month
+
+	column month_name_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_name_pt
+		sortByColumn: month
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm/yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+
+	column day_of_week
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: day_of_week
+
+	column day_name_pt
+		dataType: string
+		summarizeBy: none
+		sourceColumn: day_name_pt
+		sortByColumn: day_of_week
+
+	column is_weekend
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Fonte = CarregarTabela("olist_core", "dim_date"),
+				    Colunas = Table.SelectColumns(Fonte, {"date_day", "year", "quarter", "month", "month_name_pt", "month_start", "day_of_week", "day_name_pt", "is_weekend"})
+				in
+				    Colunas
