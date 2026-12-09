@@ -56,7 +56,9 @@ def export_combustiveis(lake: Path, out: Path) -> dict:
         dest / "qualidade.parquet",
     )
     layer = {
-        "bronze": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'bronze_anp_precos')}").fetchall()[0][0],
+        "bronze": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'bronze_anp_precos')}").fetchall()[0][
+            0
+        ],
         "silver": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'silver_precos')}").fetchall()[0][0],
         "quarentena": con.execute(
             f"SELECT count(*) FROM {_spark_dir(lake / 'silver_precos_quarentena')}"
@@ -156,7 +158,9 @@ def export_olist(db: Path, target: Path | None, out: Path, static: Path) -> dict
         ).fetchall()[0][0],
         "fct_orders": con.execute("SELECT count(*) FROM olist_core.fct_orders").fetchall()[0][0],
         "fct_order_items": con.execute("SELECT count(*) FROM olist_core.fct_order_items").fetchall()[0][0],
-        "dim_customers_versoes": con.execute("SELECT count(*) FROM olist_core.dim_customers").fetchall()[0][0],
+        "dim_customers_versoes": con.execute("SELECT count(*) FROM olist_core.dim_customers").fetchall()[0][
+            0
+        ],
         "clientes_com_mudanca_endereco": con.execute(
             "SELECT count(DISTINCT customer_unique_id) FROM olist_core.dim_customers WHERE version_number > 1"
         ).fetchall()[0][0],
