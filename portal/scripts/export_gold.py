@@ -26,7 +26,7 @@ PARQUET_OPTS = "(FORMAT PARQUET, COMPRESSION ZSTD)"
 def _copy(con: duckdb.DuckDBPyConnection, query: str, target: Path) -> int:
     target.parent.mkdir(parents=True, exist_ok=True)
     con.execute(f"COPY ({query}) TO '{target.as_posix()}' {PARQUET_OPTS}")
-    return con.execute(f"SELECT count(*) FROM read_parquet('{target.as_posix()}')").fetchone()[0]
+    return con.execute(f"SELECT count(*) FROM read_parquet('{target.as_posix()}')").fetchall()[0][0]
 
 
 def _spark_dir(path: Path) -> str:
@@ -56,19 +56,19 @@ def export_combustiveis(lake: Path, out: Path) -> dict:
         dest / "qualidade.parquet",
     )
     layer = {
-        "bronze": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'bronze_anp_precos')}").fetchone()[0],
-        "silver": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'silver_precos')}").fetchone()[0],
+        "bronze": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'bronze_anp_precos')}").fetchall()[0][0],
+        "silver": con.execute(f"SELECT count(*) FROM {_spark_dir(lake / 'silver_precos')}").fetchall()[0][0],
         "quarentena": con.execute(
             f"SELECT count(*) FROM {_spark_dir(lake / 'silver_precos_quarentena')}"
-        ).fetchone()[0],
+        ).fetchall()[0][0],
         "gold": sum(v for k, v in counts.items() if k != "qualidade"),
         "municipios_ibge": con.execute(
             f"SELECT count(*) FROM {_spark_dir(lake / 'silver_municipios')}"
-        ).fetchone()[0],
+        ).fetchall()[0][0],
     }
     period = con.execute(
         f"SELECT min(data_coleta), max(data_coleta) FROM {_spark_dir(lake / 'silver_precos')}"
-    ).fetchone()
+    ).fetchall()[0]
     return {
         "atualizado_em": datetime.now(UTC).isoformat(timespec="seconds"),
         "camadas": layer,
@@ -153,17 +153,17 @@ def export_olist(db: Path, target: Path | None, out: Path, static: Path) -> dict
     layer = {
         "raw": con.execute(
             "SELECT sum(c) FROM (SELECT count(*) c FROM olist_raw.orders UNION ALL SELECT count(*) FROM olist_raw.order_items UNION ALL SELECT count(*) FROM olist_raw.order_payments UNION ALL SELECT count(*) FROM olist_raw.order_reviews UNION ALL SELECT count(*) FROM olist_raw.customers UNION ALL SELECT count(*) FROM olist_raw.products UNION ALL SELECT count(*) FROM olist_raw.sellers)"
-        ).fetchone()[0],
-        "fct_orders": con.execute("SELECT count(*) FROM olist_core.fct_orders").fetchone()[0],
-        "fct_order_items": con.execute("SELECT count(*) FROM olist_core.fct_order_items").fetchone()[0],
-        "dim_customers_versoes": con.execute("SELECT count(*) FROM olist_core.dim_customers").fetchone()[0],
+        ).fetchall()[0][0],
+        "fct_orders": con.execute("SELECT count(*) FROM olist_core.fct_orders").fetchall()[0][0],
+        "fct_order_items": con.execute("SELECT count(*) FROM olist_core.fct_order_items").fetchall()[0][0],
+        "dim_customers_versoes": con.execute("SELECT count(*) FROM olist_core.dim_customers").fetchall()[0][0],
         "clientes_com_mudanca_endereco": con.execute(
             "SELECT count(DISTINCT customer_unique_id) FROM olist_core.dim_customers WHERE version_number > 1"
-        ).fetchone()[0],
+        ).fetchall()[0][0],
     }
     headline = con.execute(
         "SELECT round(sum(items_value), 2), count(*), round(avg(review_score), 3) FROM olist_core.fct_orders"
-    ).fetchone()
+    ).fetchall()[0]
     if target and (target / "index.html").exists():
         docs = static / "dbt-docs"
         shutil.rmtree(docs, ignore_errors=True)
