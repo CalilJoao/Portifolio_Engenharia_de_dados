@@ -94,8 +94,8 @@ jobs:
           git config user.name "data-refresh[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add portal/data portal/static/dbt-docs
-          # meta.json sempre muda (timestamps); só commita se algum parquet/doc mudou
-          if git diff --cached --name-only | grep -qv 'portal/data/meta.json'; then
+          # meta.json e dbt-docs sempre mudam (timestamps); só commita se algum Parquet mudou
+          if git diff --cached --name-only | grep -q '\.parquet$'; then
             git commit -m "data: atualização das camadas gold ($(date -u +%Y-%m-%d))"
             git pull --rebase --autostash origin main
             git push
